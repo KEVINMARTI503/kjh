@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login Seguro</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <div class="form-container">
+    <div class="login-header">
+      <div class="security-badge">🔐</div>
+      <h2>Acceso Seguro</h2>
+      <p class="descripcion">Ingresa tus credenciales para acceder al sistema</p>
+    </div>
+
+    <div class="form-group">
+      <label for="email">Correo Electrónico</label>
+      <div class="input-container">
+        <input type="email" id="email" placeholder="ejemplo@correo.com" autocomplete="email">
+        <span class="input-icon">📧</span>
+      </div>
+      <div class="error-message" id="email-error"></div>
+    </div>
+
+    <div class="form-group">
+      <label for="password">Contraseña</label>
+      <div class="input-container">
+        <input type="password" id="password" placeholder="Ingresa tu contraseña" autocomplete="current-password">
+        <span class="input-icon toggle-password" onclick="togglePassword()">👁️</span>
+      </div>
+      <div class="error-message" id="password-error"></div>
+    </div>
+
+    <div class="security-features">
+      <div class="feature-item">
+        <span class="feature-icon">🛡️</span>
+        <span>Autenticación de dos factores</span>
+      </div>
+      <div class="feature-item">
+        <span class="feature-icon">🔒</span>
+        <span>Conexión cifrada</span>
+      </div>
+    </div>
+
+    <div class="recuperar">
+      <a href="#" onclick="recuperarPassword()">¿Olvidaste tu contraseña?</a>
+    </div>
+
+    <button id="login-btn" onclick="login()" class="login-button">
+      <span class="btn-text">INGRESAR</span>
+      <span class="btn-loader" style="display: none;">⏳</span>
+    </button>
+
+    <div class="login-attempts" id="login-attempts" style="display: none;">
+      <span class="warning-icon">⚠️</span>
+      <span id="attempts-text"></span>
+    </div>
+
+    <p class="registro">¿No tienes una cuenta? <a href="registro.html">Regístrate aquí</a></p>
+  </div>
+
+  <script>
+    let loginAttempts = parseInt(localStorage.getItem('loginAttempts') || '0');
+    let lastAttemptTime = parseInt(localStorage.getItem('lastAttemptTime') || '0');
+    
+    function togglePassword() {
+      const passwordInput = document.getElementById('password');
+      const toggleIcon = document.querySelector('.toggle-password');
+      
+      if (passwordInput.type === 'password') {
+        passwordInput.type = 'text';
+        toggleIcon.textContent = '🙈';
+      } else {
+        passwordInput.type = 'password';
+        toggleIcon.textContent = '👁️';
+      }
+    }
+
+    function validateEmail(email) {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      return emailRegex.test(email);
+    }
+
+    function validatePassword(password) {
+      return password.length >= 6;
+    }
+
+    function showError(fieldId, message) {
+      const errorElement = document.getElementById(fieldId + '-error');
+      errorElement.textContent = message;
+      errorElement.style.display = 'block';
+      document.getElementById(fieldId).classList.add('error');
+    }
+
+    function clearErrors() {
+      const errorElements = document.querySelectorAll('.error-message');
+      errorElements.forEach(el => {
+        el.style.display = 'none';
+        el.textContent = '';
+      });
+      
+      const inputElements = document.querySelectorAll('input');
+      inputElements.forEach(el => el.classList.remove('error'));
+    }
+
+    function checkLoginAttempts() {
+      const currentTime = Date.now();
+      const timeDiff = currentTime - lastAttemptTime;
+      
+      // Reset attempts after 15 minutes
+      if (timeDiff > 15 * 60 * 1000) {
+        loginAttempts = 0;
+        localStorage.setItem('loginAttempts', '0');
+      }
+      
+      if (loginAttempts >= 3) {
+        const remainingTime = Math.ceil((15 * 60 * 1000 - timeDiff) / 60000);
+        if (remainingTime > 0) {
+          document.getElementById('login-attempts').style.display = 'block';
+          document.getElementById('attempts-text').textContent = 
+            `Demasiados intentos fallidos. Intenta de nuevo en ${remainingTime} minutos.`;
+          return false;
+        }
+      }
+      
+      return true;
+    }
+
+    function updateLoginAttempts() {
+      loginAttempts++;
+      lastAttemptTime = Date.now();
+      localStorage.setItem('loginAttempts', loginAttempts.toString());
+      localStorage.setItem('lastAttemptTime', lastAttemptTime.toString());
+      
+      if (loginAttempts >= 3) {
+        document.getElementById('login-attempts').style.display = 'block';
+        document.getElementById('attempts-text').textContent = 
+          'Cuenta bloqueada temporalmente por seguridad (15 minutos).';
+      } else {
+        document.getElementById('login-attempts').style.display = 'block';
+        document.getElementById('attempts-text').textContent = 
+          `Intento ${loginAttempts}/3. ${3 - loginAttempts} intentos restantes.`;
+      }
+    }
+
+    function showLoading(show) {
+      const btn = document.getElementById('login-btn');
+      const btnText = document.querySelector('.btn-text');
+      const btnLoader = document.querySelector('.btn-loader');
+      
+      if (show) {
+        btn.disabled = true;
+        btnText.style.display = 'none';
+        btnLoader.style.display = 'inline';
+        btn.classList.add('loading');
+      } else {
+        btn.disabled = false;
+        btnText.style.display = 'inline';
+        btnLoader.style.display = 'none';
+        btn.classList.remove('loading');
+      }
+    }
+
+    function recuperarPassword() {
+      const email = prompt('Ingresa tu correo electrónico para recuperar la contraseña:');
+      if (email && validateEmail(email)) {
+        const stored = JSON.parse(localStorage.getItem("usuario"));
+        if (stored && stored.email === email) {
+          const tempPassword = Math.random().toString(36).slice(-8);
+          alert(`Contraseña temporal enviada: ${tempPassword}\n\nPor seguridad, cambia tu contraseña después de iniciar sesión.`);
+          stored.tempPassword = tempPassword;
+          localStorage.setItem("usuario", JSON.stringify(stored));
+        } else {
+          alert('Correo no encontrado en el sistema.');
+        }
+      } else {
+        alert('Por favor ingresa un correo válido.');
+      }
+    }
+
+    async function login() {
+      if (!checkLoginAttempts()) {
+        return;
+      }
+
+      clearErrors();
+      
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      
+      // Validaciones del frontend
+      let hasErrors = false;
+      
+      if (!email) {
+        showError('email', 'El correo electrónico es requerido');
+        hasErrors = true;
+      } else if (!validateEmail(email)) {
+        showError('email', 'Ingresa un correo electrónico válido');
+        hasErrors = true;
+      }
+      
+      if (!password) {
+        showError('password', 'La contraseña es requerida');
+        hasErrors = true;
+      } else if (!validatePassword(password)) {
+        showError('password', 'La contraseña debe tener al menos 6 caracteres');
+        hasErrors = true;
+      }
+      
+      if (hasErrors) {
+        return;
+      }
+
+      showLoading(true);
+      
+      // Simular delay de autenticación
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      
+      const stored = JSON.parse(localStorage.getItem("usuario"));
+      
+      if (stored && stored.email === email && 
+          (stored.password === password || stored.tempPassword === password)) {
+        
+        // Limpiar intentos fallidos
+        localStorage.setItem('loginAttempts', '0');
+        
+        // Generar código de verificación más seguro
+        const codigo = Math.floor(100000 + Math.random() * 900000);
+        const codigoExpiry = Date.now() + (5 * 60 * 1000); // 5 minutos
+        
+        localStorage.setItem("codigo_verificacion", JSON.stringify({
+          codigo: codigo.toString(),
+          expiry: codigoExpiry,
+          email: email
+        }));
+        
+        // Si usó contraseña temporal, marcar para cambio obligatorio
+        if (stored.tempPassword === password) {
+          localStorage.setItem("cambiar_password", "true");
+        }
+        
+        showLoading(false);
+        alert(`🔐 Código de verificación enviado a tu correo:\n\n${codigo}\n\n⏰ Válido por 5 minutos`);
+        window.location.href = "verificacion.html";
+      } else {
+        showLoading(false);
+        updateLoginAttempts();
+        showError('password', 'Credenciales incorrectas');
+      }
+    }
+
+    // Permitir login con Enter
+    document.addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') {
+        login();
+      }
+    });
+
+    // Verificar intentos al cargar la página
+    window.onload = function() {
+      checkLoginAttempts();
+    };
+  </script>
+</body>
+</html>

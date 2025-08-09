@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Tareas - Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Menú de navegación sorprendente -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">
+                <div class="brand-icon">🚀</div>
+                <span class="brand-text">TaskMaster</span>
+            </div>
+            
+            <div class="nav-menu" id="nav-menu">
+                <div class="nav-item">
+                    <a href="tareas.html" class="nav-link active">
+                        <span class="nav-icon">📝</span>
+                        <span class="nav-text">Tareas</span>
+                    </a>
+                </div>
+                <div class="nav-item">
+                    <a href="inventario.html" class="nav-link">
+                        <span class="nav-icon">📦</span>
+                        <span class="nav-text">Inventario</span>
+                    </a>
+                </div>
+                <div class="nav-item dropdown">
+                    <a href="#" class="nav-link dropdown-toggle" onclick="toggleDropdown()">
+                        <span class="nav-icon">👤</span>
+                        <span class="nav-text">Perfil</span>
+                        <span class="dropdown-arrow">▼</span>
+                    </a>
+                    <div class="dropdown-menu" id="dropdown-menu">
+                        <a href="#" class="dropdown-item" onclick="showProfile()">
+                            <span class="dropdown-icon">⚙️</span>
+                            Configuración
+                        </a>
+                        <a href="#" class="dropdown-item" onclick="showStats()">
+                            <span class="dropdown-icon">📊</span>
+                            Estadísticas
+                        </a>
+                        <div class="dropdown-divider"></div>
+                        <a href="#" class="dropdown-item logout" onclick="logout()">
+                            <span class="dropdown-icon">🚪</span>
+                            Cerrar Sesión
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="nav-toggle" id="nav-toggle" onclick="toggleMobileMenu()">
+                <span class="bar"></span>
+                <span class="bar"></span>
+                <span class="bar"></span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Contenido principal -->
+    <main class="main-content">
+        <div class="container">
+            <!-- Header del dashboard -->
+            <div class="dashboard-header">
+                <div class="header-content">
+                    <h1 class="page-title">
+                        <span class="title-icon">📝</span>
+                        Gestión de Tareas
+                    </h1>
+                    <p class="page-subtitle">Organiza y gestiona tus tareas de manera eficiente</p>
+                </div>
+                <div class="header-actions">
+                    <button class="btn-secondary" onclick="exportTasks()">
+                        <span class="btn-icon">📤</span>
+                        Exportar
+                    </button>
+                    <button class="btn-primary" onclick="showAddTaskModal()">
+                        <span class="btn-icon">➕</span>
+                        Nueva Tarea
+                    </button>
+                </div>
+            </div>
+
+            <!-- Estadísticas rápidas -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon pending">📋</div>
+                    <div class="stat-content">
+                        <div class="stat-number" id="stat-pending">0</div>
+                        <div class="stat-label">Pendientes</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon progress">⏳</div>
+                    <div class="stat-content">
+                        <div class="stat-number" id="stat-progress">0</div>
+                        <div class="stat-label">En Progreso</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon completed">✅</div>
+                    <div class="stat-content">
+                        <div class="stat-number" id="stat-completed">0</div>
+                        <div class="stat-label">Completadas</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon total">📊</div>
+                    <div class="stat-content">
+                        <div class="stat-number" id="stat-total">0</div>
+                        <div class="stat-label">Total</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filtros y búsqueda -->
+            <div class="filters-section">
+                <div class="search-container">
+                    <input type="text" id="searchTasks" placeholder="Buscar tareas..." class="search-input">
+                    <span class="search-icon">🔍</span>
+                </div>
+                <div class="filter-buttons">
+                    <button class="filter-btn active" data-filter="all" onclick="filterTasks('all')">Todas</button>
+                    <button class="filter-btn" data-filter="pendiente" onclick="filterTasks('pendiente')">Pendientes</button>
+                    <button class="filter-btn" data-filter="en_progreso" onclick="filterTasks('en_progreso')">En Progreso</button>
+                    <button class="filter-btn" data-filter="completada" onclick="filterTasks('completada')">Completadas</button>
+                </div>
+            </div>
+
+            <!-- Formulario de nueva tarea (oculto inicialmente) -->
+            <div class="task-form-container" id="task-form-container" style="display: none;">
+                <div class="task-form">
+                    <div class="form-header">
+                        <h3>Nueva Tarea</h3>
+                        <button class="close-btn" onclick="hideAddTaskModal()">✕</button>
+                    </div>
+                    <div class="form-body">
+                        <div class="form-group">
+                            <label for="nombreTarea">Nombre de la tarea</label>
+                            <input type="text" id="nombreTarea" placeholder="Ingresa el nombre de la tarea">
+                        </div>
+                        <div class="form-group">
+                            <label for="descripcionTarea">Descripción</label>
+                            <textarea id="descripcionTarea" placeholder="Describe la tarea (opcional)" rows="3"></textarea>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="fechaVencimiento">Fecha de vencimiento</label>
+                                <input type="date" id="fechaVencimiento">
+                            </div>
+                            <div class="form-group">
+                                <label for="estadoTarea">Estado</label>
+                                <select id="estadoTarea">
+                                    <option value="pendiente">📋 Pendiente</option>
+                                    <option value="en_progreso">⏳ En Progreso</option>
+                                    <option value="completada">✅ Completada</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <button type="button" class="btn-secondary" onclick="hideAddTaskModal()">Cancelar</button>
+                            <button type="button" class="btn-primary" onclick="agregarTarea()">
+                                <span class="btn-icon">💾</span>
+                                Guardar Tarea
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabla de tareas mejorada -->
+            <div class="tasks-section">
+                <div class="section-header">
+                    <h2>Lista de Tareas</h2>
+                    <div class="view-options">
+                        <button class="view-btn active" data-view="table" onclick="changeView('table')">
+                            <span class="view-icon">📋</span>
+                        </button>
+                        <button class="view-btn" data-view="cards" onclick="changeView('cards')">
+                            <span class="view-icon">🗂️</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="tasks-container">
+                    <!-- Vista de tabla -->
+                    <div class="table-view" id="table-view">
+                        <div class="table-container">
+                            <table class="tasks-table">
+                                <thead>
+                                    <tr>
+                                        <th>Tarea</th>
+                                        <th>Descripción</th>
+                                        <th>Fecha de Vencimiento</th>
+                                        <th>Estado</th>
+                                        <th>Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tablaTareas"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <!-- Vista de tarjetas -->
+                    <div class="cards-view" id="cards-view" style="display: none;">
+                        <div class="tasks-grid" id="tasksGrid"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Toast notifications -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script src="tareas.js"></script>
+    <script>
+        // Funciones del menú
+        function toggleDropdown() {
+            const dropdown = document.getElementById('dropdown-menu');
+            dropdown.classList.toggle('show');
+        }
+
+        function toggleMobileMenu() {
+            const navMenu = document.getElementById('nav-menu');
+            const navToggle = document.getElementById('nav-toggle');
+            navMenu.classList.toggle('active');
+            navToggle.classList.toggle('active');
+        }
+
+        function showAddTaskModal() {
+            document.getElementById('task-form-container').style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+        }
+
+        function hideAddTaskModal() {
+            document.getElementById('task-form-container').style.display = 'none';
+            document.body.style.overflow = 'auto';
+            clearForm();
+        }
+
+        function clearForm() {
+            document.getElementById('nombreTarea').value = '';
+            document.getElementById('descripcionTarea').value = '';
+            document.getElementById('fechaVencimiento').value = '';
+            document.getElementById('estadoTarea').value = 'pendiente';
+        }
+
+        function changeView(view) {
+            const tableView = document.getElementById('table-view');
+            const cardsView = document.getElementById('cards-view');
+            const viewBtns = document.querySelectorAll('.view-btn');
+            
+            viewBtns.forEach(btn => btn.classList.remove('active'));
+            document.querySelector(`[data-view="${view}"]`).classList.add('active');
+            
+            if (view === 'table') {
+                tableView.style.display = 'block';
+                cardsView.style.display = 'none';
+            } else {
+                tableView.style.display = 'none';
+                cardsView.style.display = 'block';
+                renderTaskCards();
+            }
+        }
+
+        function filterTasks(filter) {
+            const filterBtns = document.querySelectorAll('.filter-btn');
+            filterBtns.forEach(btn => btn.classList.remove('active'));
+            document.querySelector(`[data-filter="${filter}"]`).classList.add('active');
+            
+            // Implementar filtrado en tareas.js
+            if (window.filtrarTareas) {
+                window.filtrarTareas(filter);
+            }
+        }
+
+        function exportTasks() {
+            showToast('Exportando tareas...', 'info');
+            // Implementar exportación
+        }
+
+        function showProfile() {
+            showToast('Función de perfil próximamente', 'info');
+        }
+
+        function showStats() {
+            showToast('Estadísticas detalladas próximamente', 'info');
+        }
+
+        function logout() {
+            if (confirm('¿Estás seguro de que quieres cerrar sesión?')) {
+                localStorage.removeItem('autenticado');
+                localStorage.removeItem('session_start');
+                showToast('Cerrando sesión...', 'success');
+                setTimeout(() => {
+                    window.location.href = 'index.html';
+                }, 1500);
+            }
+        }
+
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            toast.innerHTML = `
+                <span class="toast-icon">${type === 'success' ? '✅' : type === 'error' ? '❌' : 'ℹ️'}</span>
+                <span class="toast-message">${message}</span>
+            `;
+            
+            document.getElementById('toast-container').appendChild(toast);
+            
+            setTimeout(() => {
+                toast.classList.add('show');
+            }, 100);
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => {
+                    toast.remove();
+                }, 300);
+            }, 3000);
+        }
+
+        // Cerrar dropdown al hacer clic fuera
+        document.addEventListener('click', function(event) {
+            const dropdown = document.getElementById('dropdown-menu');
+            const dropdownToggle = document.querySelector('.dropdown-toggle');
+            
+            if (!dropdownToggle.contains(event.target)) {
+                dropdown.classList.remove('show');
+            }
+        });
+
+        // Verificar autenticación al cargar
+        window.addEventListener('load', function() {
+            const autenticado = localStorage.getItem('autenticado');
+            if (!autenticado) {
+                window.location.href = 'login.html';
+            }
+        });
+
+        // Búsqueda en tiempo real
+        document.getElementById('searchTasks').addEventListener('input', function(e) {
+            const searchTerm = e.target.value.toLowerCase();
+            // Implementar búsqueda en tareas.js
+            if (window.buscarTareas) {
+                window.buscarTareas(searchTerm);
+            }
+        });
+    </script>
+</body>
+</html>
+
+

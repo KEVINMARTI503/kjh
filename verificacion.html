@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verificación Segura</title>
+    <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+    <div class="form-container">
+        <div class="verification-header">
+            <div class="security-badge">🔐</div>
+            <h2>Verificación en Dos Pasos</h2>
+            <p class="descripcion">Hemos enviado un código de 6 dígitos a tu correo electrónico</p>
+        </div>
+
+        <div class="email-info" id="email-info">
+            <span class="email-icon">📧</span>
+            <span id="masked-email"></span>
+        </div>
+
+        <div class="form-group">
+            <label for="codigo">Código de Verificación</label>
+            <div class="code-input-container">
+                <input type="text" id="codigo" placeholder="000000" maxlength="6" autocomplete="one-time-code">
+                <span class="input-icon">🔢</span>
+            </div>
+            <div class="error-message" id="codigo-error"></div>
+        </div>
+
+        <div class="timer-container" id="timer-container">
+            <span class="timer-icon">⏰</span>
+            <span>Código válido por: </span>
+            <span id="countdown" class="countdown"></span>
+        </div>
+
+        <div class="security-tips">
+            <div class="tip-item">
+                <span class="tip-icon">💡</span>
+                <span>El código expira en 5 minutos</span>
+            </div>
+            <div class="tip-item">
+                <span class="tip-icon">🔒</span>
+                <span>No compartas este código con nadie</span>
+            </div>
+        </div>
+
+        <button id="verify-btn" onclick="verificar()" class="verify-button">
+            <span class="btn-text">VERIFICAR CÓDIGO</span>
+            <span class="btn-loader" style="display: none;">⏳</span>
+        </button>
+
+        <div class="resend-section">
+            <p>¿No recibiste el código?</p>
+            <button id="resend-btn" onclick="reenviarCodigo()" class="resend-button" disabled>
+                <span id="resend-text">Reenviar en <span id="resend-countdown">60</span>s</span>
+            </button>
+        </div>
+
+        <div class="back-link">
+            <a href="login.html">← Volver al login</a>
+        </div>
+    </div>
+
+    <script>
+        let verificationData = null;
+        let countdownInterval = null;
+        let resendCountdown = 60;
+        let resendInterval = null;
+
+        function maskEmail(email) {
+            const [username, domain] = email.split('@');
+            const maskedUsername = username.charAt(0) + '*'.repeat(username.length - 2) + username.charAt(username.length - 1);
+            return maskedUsername + '@' + domain;
+        }
+
+        function showError(message) {
+            const errorElement = document.getElementById('codigo-error');
+            errorElement.textContent = message;
+            errorElement.style.display = 'block';
+            document.getElementById('codigo').classList.add('error');
+        }
+
+        function clearError() {
+            const errorElement = document.getElementById('codigo-error');
+            errorElement.style.display = 'none';
+            errorElement.textContent = '';
+            document.getElementById('codigo').classList.remove('error');
+        }
+
+        function showLoading(show) {
+            const btn = document.getElementById('verify-btn');
+            const btnText = document.querySelector('.btn-text');
+            const btnLoader = document.querySelector('.btn-loader');
+            
+            if (show) {
+                btn.disabled = true;
+                btnText.style.display = 'none';
+                btnLoader.style.display = 'inline';
+                btn.classList.add('loading');
+            } else {
+                btn.disabled = false;
+                btnText.style.display = 'inline';
+                btnLoader.style.display = 'none';
+                btn.classList.remove('loading');
+            }
+        }
+
+        function updateCountdown() {
+            if (!verificationData) return;
+            
+            const currentTime = Date.now();
+            const timeLeft = verificationData.expiry - currentTime;
+            
+            if (timeLeft <= 0) {
+                clearInterval(countdownInterval);
+                document.getElementById('countdown').textContent = 'EXPIRADO';
+                document.getElementById('countdown').style.color = '#e74c3c';
+                document.getElementById('verify-btn').disabled = true;
+                showError('El código ha expirado. Solicita uno nuevo.');
+                return;
+            }
+            
+            const minutes = Math.floor(timeLeft / 60000);
+            const seconds = Math.floor((timeLeft % 60000) / 1000);
+            document.getElementById('countdown').textContent = 
+                `${minutes}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        function startResendCountdown() {
+            resendCountdown = 60;
+            const resendBtn = document.getElementById('resend-btn');
+            const resendText = document.getElementById('resend-text');
+            const resendCountdownSpan = document.getElementById('resend-countdown');
+            
+            resendBtn.disabled = true;
+            
+            resendInterval = setInterval(() => {
+                resendCountdown--;
+                resendCountdownSpan.textContent = resendCountdown;
+                
+                if (resendCountdown <= 0) {
+                    clearInterval(resendInterval);
+                    resendBtn.disabled = false;
+                    resendText.innerHTML = 'Reenviar código';
+                }
+            }, 1000);
+        }
+
+        function reenviarCodigo() {
+            const stored = JSON.parse(localStorage.getItem("usuario"));
+            if (!stored) {
+                alert('Error: Usuario no encontrado. Vuelve a iniciar sesión.');
+                window.location.href = 'login.html';
+                return;
+            }
+
+            // Generar nuevo código
+            const codigo = Math.floor(100000 + Math.random() * 900000);
+            const codigoExpiry = Date.now() + (5 * 60 * 1000);
+            
+            verificationData = {
+                codigo: codigo.toString(),
+                expiry: codigoExpiry,
+                email: stored.email
+            };
+            
+            localStorage.setItem("codigo_verificacion", JSON.stringify(verificationData));
+            
+            alert(`🔐 Nuevo código enviado:\n\n${codigo}\n\n⏰ Válido por 5 minutos`);
+            
+            // Reiniciar countdown
+            clearInterval(countdownInterval);
+            countdownInterval = setInterval(updateCountdown, 1000);
+            updateCountdown();
+            
+            // Reiniciar countdown de reenvío
+            startResendCountdown();
+            
+            // Limpiar errores
+            clearError();
+            document.getElementById('verify-btn').disabled = false;
+        }
+
+        async function verificar() {
+            clearError();
+            
+            const codigo = document.getElementById("codigo").value.trim();
+            
+            if (!codigo) {
+                showError('Ingresa el código de verificación');
+                return;
+            }
+            
+            if (codigo.length !== 6 || !/^\d{6}$/.test(codigo)) {
+                showError('El código debe tener 6 dígitos');
+                return;
+            }
+            
+            if (!verificationData) {
+                showError('Código de verificación no válido. Solicita uno nuevo.');
+                return;
+            }
+            
+            // Verificar expiración
+            if (Date.now() > verificationData.expiry) {
+                showError('El código ha expirado. Solicita uno nuevo.');
+                return;
+            }
+            
+            showLoading(true);
+            
+            // Simular delay de verificación
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            
+            if (codigo === verificationData.codigo) {
+                // Limpiar código usado
+                localStorage.removeItem("codigo_verificacion");
+                
+                // Marcar como autenticado
+                localStorage.setItem("autenticado", "true");
+                localStorage.setItem("session_start", Date.now().toString());
+                
+                showLoading(false);
+                
+                // Verificar si necesita cambiar contraseña
+                const cambiarPassword = localStorage.getItem("cambiar_password");
+                if (cambiarPassword === "true") {
+                    alert("✅ Verificación exitosa!\n\n⚠️ Debes cambiar tu contraseña temporal por una permanente.");
+                    localStorage.removeItem("cambiar_password");
+                    // Aquí podrías redirigir a una página de cambio de contraseña
+                    // Por ahora, vamos a tareas.html
+                }
+                
+                alert("✅ Verificación exitosa! Accediendo al sistema...");
+                window.location.href = "tareas.html";
+            } else {
+                showLoading(false);
+                showError('Código incorrecto. Verifica e intenta de nuevo.');
+                
+                // Limpiar el campo
+                document.getElementById("codigo").value = '';
+            }
+        }
+
+        // Permitir verificación con Enter
+        document.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                verificar();
+            }
+        });
+
+        // Auto-formatear input (solo números)
+        document.getElementById('codigo').addEventListener('input', function(e) {
+            let value = e.target.value.replace(/\D/g, '');
+            e.target.value = value;
+            
+            // Auto-verificar cuando se completen 6 dígitos
+            if (value.length === 6) {
+                setTimeout(() => verificar(), 500);
+            }
+        });
+
+        // Inicialización
+        window.onload = function() {
+            // Verificar si hay datos de verificación
+            const storedVerification = localStorage.getItem("codigo_verificacion");
+            
+            if (!storedVerification) {
+                alert('No hay código de verificación activo. Vuelve a iniciar sesión.');
+                window.location.href = 'login.html';
+                return;
+            }
+            
+            try {
+                verificationData = JSON.parse(storedVerification);
+                
+                // Mostrar email enmascarado
+                document.getElementById('masked-email').textContent = maskEmail(verificationData.email);
+                
+                // Iniciar countdown
+                countdownInterval = setInterval(updateCountdown, 1000);
+                updateCountdown();
+                
+                // Iniciar countdown de reenvío
+                startResendCountdown();
+                
+            } catch (error) {
+                alert('Error en los datos de verificación. Vuelve a iniciar sesión.');
+                window.location.href = 'login.html';
+            }
+        };
+
+        // Limpiar intervalos al salir
+        window.addEventListener('beforeunload', function() {
+            if (countdownInterval) clearInterval(countdownInterval);
+            if (resendInterval) clearInterval(resendInterval);
+        });
+    </script>
+</body>
+</html>
